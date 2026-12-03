@@ -14,7 +14,27 @@ TABS = ['board', 'team', 'results', 'analytics', 'rivals', 'season', 'calendar',
         'p-table', 'p-player', 'p-round', 'p-dyn', 'p-acc', 'p-rec', 'p-duo']
 WHO = ['dev-mobile', 'dev-desktop', 'src-telegram', 'src-direct', 'src-search', 'src-social', 'src-other',
        'vis-new', 'vis-back', 'dur-a10s', 'dur-b1m', 'dur-c3m', 'dur-d10m', 'dur-e30m', 'dur-f30p', 'depth-multi']
-K = ZoneInfo('Europe/Kiev')
+def _tz():
+    for name in ('Europe/Kyiv', 'Europe/Kiev'):
+        try:
+            return ZoneInfo(name)
+        except Exception:
+            pass
+    # запасний варіант: EET/EEST за правилом ЄС (остання неділя березня/жовтня, 01:00 UTC)
+    class Kyiv(datetime.tzinfo):
+        def _dst(self, dt):
+            y = dt.year
+            def last_sun(m):
+                d = datetime.datetime(y, m, 31 if m in (3, 10) else 30)
+                return d - datetime.timedelta(days=(d.weekday() + 1) % 7)
+            s, e = last_sun(3).replace(hour=1), last_sun(10).replace(hour=1)
+            u = dt.replace(tzinfo=None) - datetime.timedelta(hours=2)
+            return s <= u < e
+        def utcoffset(self, dt): return datetime.timedelta(hours=3 if self._dst(dt) else 2)
+        def dst(self, dt): return datetime.timedelta(hours=1 if self._dst(dt) else 0)
+        def tzname(self, dt): return 'EEST' if self._dst(dt) else 'EET'
+    return Kyiv()
+K = _tz()
 calls = 0
 
 
