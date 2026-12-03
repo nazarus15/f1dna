@@ -18,4 +18,4 @@
 - `raw_teams.json`, `drivers.json`, `sched.json` — дані F1 Fantasy; `predict.json` — дані F1 Predict.
 - `build.py` + `template.html` → `index.html` (та `data.json`), друкує перевірки.
 - `collect.js`, `collect_predict.js` — повний збір сезону з нуля (запасний варіант).
-- `stats.py` — статистика для постів; `F1DNA_project_guide.md` — формат постів.
+- `stats.py` — статистика для постів; `F1DNA_project_guide.md` — старий довідник (структура даних); формат постів — `docs/posts/`.
