@@ -1,0 +1,42 @@
+name: Статистика відвідувань
+# Щогодини зчитує лічильники Abacus і зберігає stats.json в окрему гілку stats
+# (без перезбирання сайту). Сторінка #stats читає цей файл одним запитом.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/stats_collect.py', '.github/workflows/stats.yml']
+permissions:
+  contents: write
+concurrency:
+  group: stats
+  cancel-in-progress: false
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Підготувати гілку stats
+        run: |
+          git config user.name "f1dna-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p /tmp/st
+          if git fetch -q origin stats 2>/dev/null; then
+            git worktree add /tmp/st/wt origin/stats
+            cd /tmp/st/wt && git checkout -q -B stats
+          else
+            git worktree add --detach /tmp/st/wt
+            cd /tmp/st/wt && git checkout -q --orphan stats && git rm -rfq . && echo "Гілка з даними статистики відвідувань (stats.json)." > README.md
+          fi
+      - name: Зібрати лічильники
+        run: python3 tools/stats_collect.py /tmp/st/wt/stats.json
+      - name: Зберегти
+        run: |
+          cd /tmp/st/wt
+          git add -A
+          if git diff --cached --quiet; then echo "Без змін"; exit 0; fi
+          git commit -qm "stats $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q origin stats
